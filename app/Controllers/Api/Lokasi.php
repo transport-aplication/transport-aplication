@@ -199,32 +199,21 @@ class Lokasi extends ResourceController
     // DELETE /api/lokasi/(:id)
     public function delete($id = null)
     {
-        if (!$this->model->find($id)) {
-            return $this->failNotFound('Data lokasi tidak ditemukan.');
+        $db = $this->model->db;
+        $locations = $this->model->builder();
+        foreach (['id_lokasi_asal', 'id_lokasi_tujuan'] as $column) {
+            $locations->whereNotIn('id', $db->table('jadwal')->select($column)->where($column, $id));
         }
 
-        // Cek apakah lokasi masih digunakan pada jadwal aktif
-        $jadwalModel = new \App\Models\JadwalModel();
-        $terpakai = $jadwalModel
-            ->where('id_lokasi_asal', $id)
-            ->orWhere('id_lokasi_tujuan', $id)
-            ->countAllResults();
-
-        if ($terpakai > 0) {
-            return $this->fail("Lokasi ini tidak bisa dihapus karena masih digunakan pada {$terpakai} jadwal rute aktif.", 409);
-        }
-
-        $db = \Config\Database::connect();
         $db->transBegin();
-
         try {
-            $this->model->delete($id);
-
+            $locations->delete(['id' => $id]);
             if ($db->transStatus() === false) {
                 $db->transRollback();
                 return $this->failServerError('Transaksi penghapusan gagal dan telah di-rollback.');
             }
 
+            $deleted = $db->affectedRows();
             $db->transCommit();
         } catch (DatabaseException $e) {
             $db->transRollback();
@@ -232,6 +221,12 @@ class Lokasi extends ResourceController
         } catch (\Throwable $e) {
             $db->transRollback();
             return $this->failServerError('Terjadi kesalahan saat menghapus lokasi.');
+        }
+
+        if ($deleted === 0) {
+            return $this->model->find($id)
+                ? $this->fail('Data tidak bisa dihapus karena masih digunakan pada jadwal.', 409)
+                : $this->failNotFound('Data lokasi tidak ditemukan.');
         }
 
         return $this->respondDeleted([

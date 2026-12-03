@@ -196,7 +196,7 @@
                     name="username" 
                     class="input-control" 
                     placeholder="Masukkan username admin" 
-                    value="<?= old('username', 'admin') ?>" 
+                    autocomplete="username"
                     required 
                     autofocus
                 >
@@ -208,6 +208,7 @@
                     type="password" 
                     id="password" 
                     name="password" 
+                    autocomplete="current-password"
                     class="input-control" 
                     placeholder="Masukkan password admin" 
                     required

@@ -2,18 +2,8 @@
 
 namespace App\Controllers\Admin;
 
-use App\Controllers\BaseController;
-use App\Libraries\ApiClient;
-
-class LokasiController extends BaseController
+class LokasiController extends AdminPanelController
 {
-    protected ApiClient $apiClient;
-
-    public function __construct()
-    {
-        $this->apiClient = new ApiClient();
-    }
-
     /**
      * GET /admin/lokasi
      * Mengambil daftar lokasi melalui REST API (/api/lokasi)
@@ -107,112 +97,28 @@ class LokasiController extends BaseController
      */
     public function simpan()
     {
-        $namaLokasi = trim((string) $this->request->getPost('nama_lokasi'));
-        $tipeLokasi = trim((string) $this->request->getPost('tipe_lokasi'));
-        $latitude   = trim((string) $this->request->getPost('latitude'));
-        $longitude  = trim((string) $this->request->getPost('longitude'));
-
-        if (empty($namaLokasi) || empty($latitude) || empty($longitude)) {
-            return redirect()->back()->withInput()->with('error', 'Nama lokasi, latitude, dan longitude wajib diisi.');
-        }
-
-        if (!is_numeric($latitude) || !is_numeric($longitude)) {
-            return redirect()->back()->withInput()->with('error', 'Format latitude dan longitude harus berupa angka desimal.');
-        }
-
-        $payload = [
-            'nama_lokasi' => $namaLokasi,
-            'tipe_lokasi' => !empty($tipeLokasi) ? $tipeLokasi : 'terminal',
-            'latitude'    => (float) $latitude,
-            'longitude'   => (float) $longitude,
-        ];
-
-        // Panggil REST API dengan Secret Key (useSecret = true)
-        $res = $this->apiClient->transport('POST', '/lokasi', [], $payload, true);
-
-        if ($res['status'] >= 200 && $res['status'] < 300) {
-            return redirect()->to(base_url('admin/lokasi'))->with('success', "Titik lokasi \"{$namaLokasi}\" berhasil ditambahkan via API.");
-        }
-
-        $errorMsg = $res['body']['messages']['error'] 
-            ?? $res['body']['message'] 
-            ?? 'Gagal menambahkan lokasi melalui API.';
-
-        if (is_array($errorMsg)) {
-            $errorMsg = implode(', ', $errorMsg);
-        }
-
-        return redirect()->back()->withInput()->with('error', $errorMsg);
+        return $this->writeLocation('POST', '/lokasi', 'Titik lokasi berhasil ditambahkan.');
     }
 
-    /**
-     * POST /admin/lokasi/update/{id}
-     * Memperbarui lokasi melalui REST API: PUT /api/lokasi/{id}
-     */
     public function update($id = null)
     {
-        $id = (int) $id;
-        $namaLokasi = trim((string) $this->request->getPost('nama_lokasi'));
-        $tipeLokasi = trim((string) $this->request->getPost('tipe_lokasi'));
-        $latitude   = trim((string) $this->request->getPost('latitude'));
-        $longitude  = trim((string) $this->request->getPost('longitude'));
-
-        if (empty($namaLokasi) || empty($latitude) || empty($longitude)) {
-            return redirect()->back()->withInput()->with('error', 'Nama lokasi, latitude, dan longitude wajib diisi.');
-        }
-
-        if (!is_numeric($latitude) || !is_numeric($longitude)) {
-            return redirect()->back()->withInput()->with('error', 'Format latitude dan longitude harus berupa angka desimal.');
-        }
-
-        $payload = [
-            'nama_lokasi' => $namaLokasi,
-            'tipe_lokasi' => !empty($tipeLokasi) ? $tipeLokasi : 'terminal',
-            'latitude'    => (float) $latitude,
-            'longitude'   => (float) $longitude,
-        ];
-
-        // Panggil REST API dengan Secret Key (useSecret = true)
-        $res = $this->apiClient->transport('PUT', '/lokasi/' . $id, [], $payload, true);
-
-        if ($res['status'] >= 200 && $res['status'] < 300) {
-            return redirect()->to(base_url('admin/lokasi'))->with('success', "Data lokasi \"{$namaLokasi}\" berhasil diperbarui via API.");
-        }
-
-        $errorMsg = $res['body']['messages']['error'] 
-            ?? $res['body']['message'] 
-            ?? 'Gagal memperbarui data lokasi melalui API.';
-
-        if (is_array($errorMsg)) {
-            $errorMsg = implode(', ', $errorMsg);
-        }
-
-        return redirect()->back()->withInput()->with('error', $errorMsg);
+        return $this->writeLocation('PUT', '/lokasi/' . (int) $id, 'Titik lokasi berhasil diperbarui.');
     }
 
-    /**
-     * POST /admin/lokasi/hapus/{id}
-     * Menghapus lokasi melalui REST API: DELETE /api/lokasi/{id}
-     */
     public function hapus($id = null)
     {
-        $id = (int) $id;
+        return $this->writeLocation('DELETE', '/lokasi/' . (int) $id, 'Titik lokasi berhasil dihapus.');
+    }
 
-        // Panggil REST API dengan Secret Key (useSecret = true)
-        $res = $this->apiClient->transport('DELETE', '/lokasi/' . $id, [], null, true);
-
-        if ($res['status'] >= 200 && $res['status'] < 300) {
-            return redirect()->to(base_url('admin/lokasi'))->with('success', "Titik lokasi berhasil dihapus via API.");
+    private function writeLocation(string $method, string $path, string $success)
+    {
+        $data = null;
+        if ($method !== 'DELETE') {
+            $data = $this->request->getPost(['nama_lokasi', 'tipe_lokasi', 'latitude', 'longitude']);
+            $data['nama_lokasi'] = trim((string) $data['nama_lokasi']);
+            $data['tipe_lokasi'] = trim((string) $data['tipe_lokasi']) ?: 'terminal';
         }
 
-        $errorMsg = $res['body']['messages']['error'] 
-            ?? $res['body']['message'] 
-            ?? 'Gagal menghapus lokasi melalui API.';
-
-        if (is_array($errorMsg)) {
-            $errorMsg = implode(', ', $errorMsg);
-        }
-
-        return redirect()->back()->withInput()->with('error', $errorMsg);
+        return $this->writeToApi($method, $path, $data, 'admin/lokasi', $success);
     }
 }

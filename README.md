@@ -34,23 +34,21 @@ Aplikasi ini mengintegrasikan data simpul transit (Bandara, Stasiun Kereta Api, 
 ## 🛠️ Arsitektur & Teknologi
 
 - **Framework**: CodeIgniter 4 (PHP 8.2+)
-- **Database**: PostgreSQL / MySQL
+- **Database**: PostgreSQL
 - **Frontend Web**: HTML5, Modern CSS, Vanilla JS, & Leaflet.js Interactive Map
-- **Keamanan API**: API Key Authentication (`X-API-KEY`) & Cross-Origin Resource Sharing (CORS)
+- **Keamanan API**: API key baca dan JWT admin & Cross-Origin Resource Sharing (CORS)
 
 ---
 
 ## 🔐 Autentikasi & Level Hak Akses API
 
-Seluruh endpoint pada rute `/api/*` dilindungi oleh `ApiKeyFilter`. Setiap permintaan klien wajib menyertakan header `X-API-KEY`:
+| Operasi | Akses |
+| --- | --- |
+| GET data dan POST rekomendasi wisata | API key baca pada header `X-API-KEY`. |
+| POST `/api/auth/login` | Username dan password admin untuk memperoleh JWT selama 30 menit. |
+| Tambah, ubah, dan hapus moda, lokasi, penyedia, atau jadwal | JWT dengan role `admin` pada header `Authorization: Bearer <token>`. |
 
-| Tipe API Key | Default Header Value | Method Diizinkan | Penggunaan |
-| :--- | :--- | :--- | :--- |
-| **Public Key** | `public-transport-read-2026` | `GET` saja | Aplikasi Publik, Klien Mobile Android, Web Frontend |
-| **Secret Key** | `secret-transport-admin-9f8a7b6c` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Dashboard Admin & Manajemen Data |
-
-> [!WARNING]
-> Permintaan non-`GET` (`POST`, `PUT`, `DELETE`) menggunakan **Public Key** akan langsung ditolak dengan respons status **403 Forbidden**.
+Atur `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, dan `JWT_SECRET` pada environment privat server API. Panel menyimpan JWT di sesi server. [Panduan autentikasi API](API_DOCUMENTATION.md#2-autentikasi-api)
 
 ---
 
@@ -74,7 +72,7 @@ Dokumentasi spesifikasi lengkap payload dan format JSON dapat dibaca di [API_DOC
 
 ### 1. Kebutuhan Sistem
 * PHP 8.2 atau lebih baru (dengan ekstensi `intl`, `mbstring`, `curl`, `pdo_pgsql` atau `mysqli`).
-* PostgreSQL (default) atau MySQL.
+* PostgreSQL.
 * Composer.
 
 ### 2. Langkah Setup
@@ -84,6 +82,7 @@ Dokumentasi spesifikasi lengkap payload dan format JSON dapat dibaca di [API_DOC
    ```
 2. Salin environment file dan sesuaikan kredensial database:
    ```bash
+   composer install
    cp env .env
    ```
 3. Konfigurasi database di `.env`:
@@ -105,6 +104,8 @@ Dokumentasi spesifikasi lengkap payload dan format JSON dapat dibaca di [API_DOC
    ```bash
    php spark serve --port 8080
    ```
+   Untuk menjalankan panel melalui `spark serve`, jalankan proses API kedua di terminal terpisah dengan `php spark serve --host 127.0.0.1 --port 8082`. Atur `TRANSPORT_API_URL=http://127.0.0.1:8082/api` pada proses portal dan gunakan database serta API key baca yang sama.
+
    Web portal dapat diakses di `http://localhost:8080` dan REST API di `http://localhost:8080/api`.
 
 ---

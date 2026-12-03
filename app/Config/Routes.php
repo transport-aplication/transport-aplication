@@ -28,22 +28,20 @@ $routes->group('app-api', static function ($routes) {
     $routes->get('transport/rekomendasi-wisata', 'FrontendApi::rekomendasiWisata');
 });
 
-$routes->group('api', [
-    'namespace' => 'App\Controllers\Api',
-    'filter'    => 'apikey',], 
-    function($routes) {
+$routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($routes) {
+    $routes->post('auth/login', 'Auth::login');
 
-    $routes->group('transport', function($routes){
+    $routes->group('transport', ['filter' => 'apikey'], static function ($routes) {
         $routes->get('transports', 'Transport::index');
         $routes->get('lokasi', 'Transport::lokasi');
         $routes->get('tarif', 'Transport::tarif');
         $routes->match(['get', 'post'], 'rekomendasi-wisata', 'Transport::rekomendasiWisata');
     });
 
-    $routes->resource('moda', ['controller' => 'Moda']);
-    $routes->resource('lokasi', ['controller' => 'Lokasi']);
-    $routes->resource('penyedia', ['controller' => 'Penyedia']);
-    $routes->resource('jadwal', ['controller' => 'Jadwal']);
+    foreach (['moda', 'lokasi', 'penyedia', 'jadwal'] as $resource) {
+        $routes->resource($resource, ['only' => ['index', 'new', 'edit', 'show'], 'filter' => 'apikey']);
+        $routes->resource($resource, ['only' => ['create', 'update', 'delete'], 'filter' => 'adminjwt']);
+    }
 });
 
 // ==================== PANEL ADMIN ====================

@@ -2,18 +2,8 @@
 
 namespace App\Controllers\Admin;
 
-use App\Controllers\BaseController;
-use App\Libraries\ApiClient;
-
-class TransportController extends BaseController
+class TransportController extends AdminPanelController
 {
-    protected ApiClient $apiClient;
-
-    public function __construct()
-    {
-        $this->apiClient = new ApiClient();
-    }
-
     /**
      * GET /admin/transport
      * Mengambil daftar moda transportasi dan statistik penyedia melalui REST API (/api/moda & /api/penyedia)
@@ -78,19 +68,10 @@ class TransportController extends BaseController
         $jenis = trim((string) $this->request->getPost('jenis'));
 
         if ($jenis === '') {
-            return redirect()->back()->withInput()->with('error', 'Jenis transportasi wajib diisi.');
+            return redirect()->back()->withCookies()->withInput()->with('error', 'Jenis transportasi wajib diisi.');
         }
 
-        $res = $this->apiClient->transport('POST', '/moda', [], ['jenis' => $jenis], true);
-
-        if ($res['status'] >= 200 && $res['status'] < 300) {
-            return redirect()->to(base_url('admin/transport'))->with('success', "Moda transportasi \"{$jenis}\" berhasil ditambahkan via API.");
-        }
-
-        return redirect()->back()->withInput()->with(
-            'error',
-            $this->extractErrorMessage($res, 'Gagal menambahkan moda transportasi melalui API.')
-        );
+        return $this->writeToApi('POST', '/moda', ['jenis' => $jenis], 'admin/transport', "Moda transportasi \"{$jenis}\" berhasil ditambahkan via API.");
     }
 
     /**
@@ -103,19 +84,10 @@ class TransportController extends BaseController
         $jenis = trim((string) $this->request->getPost('jenis'));
 
         if ($jenis === '') {
-            return redirect()->back()->withInput()->with('error', 'Jenis transportasi wajib diisi.');
+            return redirect()->back()->withCookies()->withInput()->with('error', 'Jenis transportasi wajib diisi.');
         }
 
-        $res = $this->apiClient->transport('PUT', '/moda/' . $id, [], ['jenis' => $jenis], true);
-
-        if ($res['status'] >= 200 && $res['status'] < 300) {
-            return redirect()->to(base_url('admin/transport'))->with('success', "Moda transportasi \"{$jenis}\" berhasil diperbarui via API.");
-        }
-
-        return redirect()->back()->withInput()->with(
-            'error',
-            $this->extractErrorMessage($res, 'Gagal memperbarui moda transportasi melalui API.')
-        );
+        return $this->writeToApi('PUT', '/moda/' . $id, ['jenis' => $jenis], 'admin/transport', "Moda transportasi \"{$jenis}\" berhasil diperbarui via API.");
     }
 
     /**
@@ -125,34 +97,6 @@ class TransportController extends BaseController
     public function hapus($id = null)
     {
         $id  = (int) $id;
-        $res = $this->apiClient->transport('DELETE', '/moda/' . $id, [], null, true);
-
-        if ($res['status'] >= 200 && $res['status'] < 300) {
-            return redirect()->to(base_url('admin/transport'))->with('success', 'Moda transportasi berhasil dihapus via API.');
-        }
-
-        return redirect()->back()->withInput()->with(
-            'error',
-            $this->extractErrorMessage($res, 'Gagal menghapus moda transportasi melalui API.')
-        );
-    }
-
-    private function extractErrorMessage(array $res, string $default): string
-    {
-        $messages = $res['body']['messages'] ?? null;
-
-        if (is_array($messages)) {
-            if (isset($messages['error'])) {
-                return is_array($messages['error']) ? implode(', ', $messages['error']) : (string) $messages['error'];
-            }
-
-            return implode(', ', array_map('strval', $messages));
-        }
-
-        if (isset($res['body']['message'])) {
-            return (string) $res['body']['message'];
-        }
-
-        return $default;
+        return $this->writeToApi('DELETE', '/moda/' . $id, null, 'admin/transport', 'Moda transportasi berhasil dihapus via API.');
     }
 }

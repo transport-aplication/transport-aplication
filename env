@@ -67,3 +67,10 @@ database.default.port = 5432
 #--------------------------------------------------------------------
 
 # logger.threshold = 4
+
+# API admin (isi lewat environment privat server)
+# ADMIN_USERNAME =
+# ADMIN_PASSWORD_HASH =
+# JWT_SECRET =
+# API_KEY_PUBLIC =
+# TRANSPORT_API_URL = http://127.0.0.1:8082/api
