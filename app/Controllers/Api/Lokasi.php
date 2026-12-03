@@ -116,14 +116,33 @@ class Lokasi extends ResourceController
 
         $data = $this->filterDataLokasi($data);
 
-        $id = $this->model->insert($data);
-        if ($id === false) {
-            return $this->failValidationErrors($this->model->errors());
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            $id = $this->model->insert($data);
+            if ($id === false) {
+                $db->transRollback();
+                return $this->failValidationErrors($this->model->errors());
+            }
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return $this->failServerError('Transaksi gagal dan telah di-rollback.');
+            }
+
+            $db->transCommit();
+        } catch (DatabaseException $e) {
+            $db->transRollback();
+            return $this->failValidationErrors('Data lokasi melanggar aturan integritas database.');
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return $this->failServerError('Terjadi kesalahan saat menyimpan lokasi.');
         }
 
         return $this->respondCreated([
             'status'  => 'success',
-            'message' => 'Data lokasi/lokasi berhasil ditambahkan.',
+            'message' => 'Data lokasi berhasil ditambahkan.',
             'data'    => $this->model->find($id),
         ]);
     }
@@ -132,7 +151,7 @@ class Lokasi extends ResourceController
     public function update($id = null)
     {
         if (!$this->model->find($id)) {
-            return $this->failNotFound('Data lokasi/lokasi tidak ditemukan.');
+            return $this->failNotFound('Data lokasi tidak ditemukan.');
         }
 
         $input = $this->request->getJSON(true) ?: $this->request->getRawInput();
@@ -144,17 +163,35 @@ class Lokasi extends ResourceController
 
         $data = $this->filterDataLokasi($data);
 
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
         try {
             if ($this->model->update($id, $data) === false) {
+                $db->transRollback();
                 return $this->failValidationErrors($this->model->errors());
             }
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return $this->failServerError('Transaksi gagal dan telah di-rollback.');
+            }
+
+            $db->transCommit();
         } catch (DataException $e) {
+            $db->transRollback();
             // Tidak ada perubahan nilai dari data sebelumnya
+        } catch (DatabaseException $e) {
+            $db->transRollback();
+            return $this->failValidationErrors('Data lokasi melanggar aturan integritas database.');
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return $this->failServerError('Terjadi kesalahan saat memperbarui lokasi.');
         }
 
         return $this->respond([
             'status'  => 'success',
-            'message' => 'Data lokasi/lokasi berhasil diperbarui.',
+            'message' => 'Data lokasi berhasil diperbarui.',
             'data'    => $this->model->find($id),
         ]);
     }
@@ -163,7 +200,7 @@ class Lokasi extends ResourceController
     public function delete($id = null)
     {
         if (!$this->model->find($id)) {
-            return $this->failNotFound('Data lokasi/lokasi tidak ditemukan.');
+            return $this->failNotFound('Data lokasi tidak ditemukan.');
         }
 
         // Cek apakah lokasi masih digunakan pada jadwal aktif
@@ -177,15 +214,29 @@ class Lokasi extends ResourceController
             return $this->fail("Lokasi ini tidak bisa dihapus karena masih digunakan pada {$terpakai} jadwal rute aktif.", 409);
         }
 
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
         try {
             $this->model->delete($id);
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return $this->failServerError('Transaksi penghapusan gagal dan telah di-rollback.');
+            }
+
+            $db->transCommit();
         } catch (DatabaseException $e) {
+            $db->transRollback();
             return $this->fail('Data tidak bisa dihapus karena masih digunakan pada jadwal.', 409);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return $this->failServerError('Terjadi kesalahan saat menghapus lokasi.');
         }
 
         return $this->respondDeleted([
             'status'  => 'success',
-            'message' => 'Data lokasi/lokasi berhasil dihapus.',
+            'message' => 'Data lokasi berhasil dihapus.',
         ]);
     }
 }
