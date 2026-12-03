@@ -61,60 +61,34 @@ class JadwalModel extends Model
     protected $cleanValidationRules = true;
 
     /**
-     * Ambil data jadwal lengkap dengan join penyedia, transport, lokasi asal, dan lokasi tujuan
+     * Ambil data jadwal lengkap melalui VIEW v_jadwal_detail (dengan fn_hitung_jarak_km)
      */
     public function getJadwalDetail(?int $id = null)
     {
-        $builder = $this->select('
-                jadwal.*,
-                penyedia.nama_penyedia,
-                transport.id as id_transport,
-                transport.jenis as jenis_transport,
-                lokasi_asal.nama_lokasi as nama_lokasi_asal,
-                lokasi_asal.latitude as lat_lokasi_asal,
-                lokasi_asal.longitude as lng_lokasi_asal,
-                lokasi_tujuan.nama_lokasi as nama_lokasi_tujuan,
-                lokasi_tujuan.latitude as lat_lokasi_tujuan,
-                lokasi_tujuan.longitude as lng_lokasi_tujuan
-            ')
-            ->join('penyedia', 'penyedia.id = jadwal.id_penyedia', 'left')
-            ->join('transport', 'transport.id = penyedia.id_transport', 'left')
-            ->join('lokasi as lokasi_asal', 'lokasi_asal.id = jadwal.id_lokasi_asal', 'left')
-            ->join('lokasi as lokasi_tujuan', 'lokasi_tujuan.id = jadwal.id_lokasi_tujuan', 'left');
+        $builder = $this->db->table('v_jadwal_detail');
 
         if ($id !== null) {
-            return $builder->where('jadwal.id', $id)->first();
+            return $builder->where('id', $id)->get()->getRowArray();
         }
 
-        return $builder->findAll();
+        return $builder->get()->getResultArray();
     }
 
     /**
-     * Cari jadwal berdasarkan lokasi asal dan tujuan
+     * Cari jadwal berdasarkan lokasi asal dan tujuan melalui VIEW v_jadwal_detail
      */
     public function cariJadwal(?int $idLokasiAsal = null, ?int $idLokasiTujuan = null)
     {
-        $builder = $this->select('
-                jadwal.*,
-                penyedia.nama_penyedia,
-                transport.id as id_transport,
-                transport.jenis as jenis_transport,
-                lokasi_asal.nama_lokasi as nama_lokasi_asal,
-                lokasi_tujuan.nama_lokasi as nama_lokasi_tujuan
-            ')
-            ->join('penyedia', 'penyedia.id = jadwal.id_penyedia', 'left')
-            ->join('transport', 'transport.id = penyedia.id_transport', 'left')
-            ->join('lokasi as lokasi_asal', 'lokasi_asal.id = jadwal.id_lokasi_asal', 'left')
-            ->join('lokasi as lokasi_tujuan', 'lokasi_tujuan.id = jadwal.id_lokasi_tujuan', 'left');
+        $builder = $this->db->table('v_jadwal_detail');
 
         if ($idLokasiAsal !== null) {
-            $builder->where('jadwal.id_lokasi_asal', $idLokasiAsal);
+            $builder->where('id_lokasi_asal', $idLokasiAsal);
         }
 
         if ($idLokasiTujuan !== null) {
-            $builder->where('jadwal.id_lokasi_tujuan', $idLokasiTujuan);
+            $builder->where('id_lokasi_tujuan', $idLokasiTujuan);
         }
 
-        return $builder->findAll();
+        return $builder->get()->getResultArray();
     }
 }
