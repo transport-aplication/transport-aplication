@@ -2,14 +2,13 @@
 
 namespace App\Controllers\Api;
 
-use CodeIgniter\RESTful\ResourceController;
 use App\Models\JadwalModel;
 use App\Models\PenyediaModel;
 use App\Models\LokasiModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Database\Exceptions\DataException;
 
-class Jadwal extends ResourceController
+class Jadwal extends BaseApiController
 {
     protected $modelName = JadwalModel::class;
     protected $format    = 'json';
@@ -54,7 +53,7 @@ class Jadwal extends ResourceController
             return $this->failValidationErrors($relasiError);
         }
 
-        $db = \Config\Database::connect();
+        $db = $this->db;
         $db->transBegin();
 
         try {
@@ -107,7 +106,7 @@ class Jadwal extends ResourceController
             return $this->failValidationErrors($relasiError);
         }
 
-        $db = \Config\Database::connect();
+        $db = $this->db;
         $db->transBegin();
 
         try {
@@ -147,7 +146,7 @@ class Jadwal extends ResourceController
             return $this->failNotFound('Data jadwal tidak ditemukan.');
         }
 
-        $db = \Config\Database::connect();
+        $db = $this->db;
         $db->transBegin();
 
         try {

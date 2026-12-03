@@ -37,6 +37,7 @@ class Filters extends BaseFilters
         'apikey'        => \App\Filters\ApiKeyFilter::class,
         'adminjwt'      => \App\Filters\AdminJwtFilter::class,
         'adminauth'     => \App\Filters\AdminAuthFilter::class,
+        'apidb'         => \App\Filters\ApiDbFilter::class,
     ];
 
     /**
@@ -114,6 +115,10 @@ class Filters extends BaseFilters
     public array $filters = [
         'csrf' => ['before' => ['admin/*']],
         'cors' => [
+            'before' => ['api/*'],
+            'after'  => ['api/*'],
+        ],
+        'apidb' => [
             'before' => ['api/*'],
             'after'  => ['api/*'],
         ],

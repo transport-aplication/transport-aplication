@@ -1,0 +1,78 @@
+Project transport_aplication {
+  database_type: 'PostgreSQL'
+  Note: '''
+    Skema database aplikasi Transportasi & Rekomendasi Wisata Sumut.
+    Objek Database Tambahan (K2):
+    - VIEW: v_jadwal_detail (gabungan jadwal, penyedia, transport, lokasi asal/tujuan + jarak_km)
+    - FUNCTION: fn_hitung_jarak_km(lat1, lon1, lat2, lon2)
+    - TRIGGER: trg_audit_jadwal -> mencatat perubahan jadwal ke jadwal_log
+  '''
+}
+
+Table transport {
+  id int [pk, increment]
+  jenis varchar(50) [unique, not null, note: 'Contoh: Pesawat, Kereta Api, Bus']
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table lokasi {
+  id int [pk, increment]
+  nama_lokasi varchar(100) [not null]
+  tipe_lokasi varchar(30) [default: 'terminal', note: 'bandara, stasiun, terminal, halte, pelabuhan']
+  latitude decimal(10,8) [not null, note: 'CHECK: -90 s/d 90']
+  longitude decimal(11,8) [not null, note: 'CHECK: -180 s/d 180']
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    tipe_lokasi [name: 'idx_lokasi_tipe']
+    nama_lokasi [name: 'idx_lokasi_nama']
+  }
+}
+
+Table penyedia {
+  id int [pk, increment]
+  id_transport int [not null]
+  nama_penyedia varchar(150) [not null]
+  latitude decimal(10,8) [null]
+  longitude decimal(11,8) [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    id_transport [name: 'idx_penyedia_id_transport']
+  }
+}
+
+Table jadwal {
+  id int [pk, increment]
+  id_penyedia int [not null]
+  id_lokasi_asal int [null]
+  id_lokasi_tujuan int [null]
+  start_hours time [not null]
+  ended_hours time [not null]
+  tarif_per_km decimal(12,2) [not null, note: 'CHECK: > 0']
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    id_penyedia [name: 'idx_jadwal_id_penyedia']
+    (id_lokasi_asal, id_lokasi_tujuan) [name: 'idx_jadwal_rute']
+  }
+}
+
+Table jadwal_log {
+  id int [pk, increment]
+  id_jadwal int [not null, note: 'Diisi otomatis oleh trigger trg_audit_jadwal']
+  aksi varchar(10) [not null, note: 'INSERT, UPDATE, DELETE']
+  tarif_lama decimal(12,2) [null]
+  tarif_baru decimal(12,2) [null]
+  waktu_ubah timestamp [null]
+}
+
+// Relasi Foreign Key
+Ref: penyedia.id_transport > transport.id [delete: restrict, update: cascade]
+Ref: jadwal.id_penyedia > penyedia.id [delete: cascade, update: cascade]
+Ref: jadwal.id_lokasi_asal > lokasi.id [delete: set null, update: cascade]
+Ref: jadwal.id_lokasi_tujuan > lokasi.id [delete: set null, update: cascade]

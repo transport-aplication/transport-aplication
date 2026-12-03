@@ -2,9 +2,7 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
-
-class JadwalModel extends Model
+class JadwalModel extends BaseApiModel
 {
     protected $table            = 'jadwal';
     protected $primaryKey       = 'id';
