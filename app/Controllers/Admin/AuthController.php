@@ -3,13 +3,14 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\ApiClient;
 
 class AuthController extends BaseController
 {
     public function login()
     {
         $session = session();
-        if ($session->get('is_admin_logged_in')) {
+        if ($session->get('admin_access_token')) {
             return redirect()->to(base_url('admin/lokasi'));
         }
 
@@ -19,22 +20,20 @@ class AuthController extends BaseController
     public function loginProcess()
     {
         $username = trim((string) $this->request->getPost('username'));
-        $password = trim((string) $this->request->getPost('password'));
-
-        $expectedUser = env('ADMIN_USERNAME', 'admin');
-        $expectedPass = env('ADMIN_PASSWORD', 'admin123');
-
-        if ($username === $expectedUser && $password === $expectedPass) {
-            session()->set([
-                'is_admin_logged_in' => true,
-                'admin_username'     => $username,
-                'admin_logged_at'   => date('Y-m-d H:i:s'),
-            ]);
-
-            return redirect()->to(base_url('admin/lokasi'))->with('success', 'Selamat datang di Panel Manajemen Lokasi Transportasi!');
+        $result = (new ApiClient())->transport('POST', '/auth/login', [], [
+            'username' => $username,
+            'password' => (string) $this->request->getPost('password'),
+        ]);
+        $token = $result['body']['access_token'] ?? null;
+        if ($result['status'] !== 200 || !is_string($token) || $token === '') {
+            $message = $result['status'] === 401 ? 'Username atau password admin salah.' : 'Login admin belum tersedia. Periksa koneksi dan konfigurasi API.';
+            return redirect()->to(base_url('admin/login'))->withCookies()->with('error', $message);
         }
 
-        return redirect()->back()->withInput()->with('error', 'Username atau password admin salah.');
+        $session = session();
+        $session->regenerate(true);
+        $session->set(['admin_access_token' => $token, 'admin_username' => $username]);
+        return redirect()->to(base_url('admin/lokasi'))->withCookies()->with('success', 'Selamat datang di Panel Manajemen Lokasi Transportasi!');
     }
 
     public function logout()

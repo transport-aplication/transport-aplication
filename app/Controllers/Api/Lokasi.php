@@ -39,7 +39,7 @@ class Lokasi extends ResourceController
     public function create()
     {
         $input = $this->request->getJSON(true) ?: $this->request->getPost();
-        $data  = array_intersect_key($input ?? [], array_flip(['nama_lokasi', 'latitude', 'longitude']));
+        $data = $this->locationFields($input ?? []);
 
         if (empty($data)) {
             return $this->failValidationErrors('Body request tidak boleh kosong.');
@@ -65,7 +65,7 @@ class Lokasi extends ResourceController
         }
 
         $input = $this->request->getJSON(true) ?: $this->request->getRawInput();
-        $data  = array_intersect_key($input ?? [], array_flip(['nama_lokasi', 'latitude', 'longitude']));
+        $data = $this->locationFields($input ?? []);
 
         if (empty($data)) {
             return $this->failValidationErrors('Tidak ada field valid yang dikirim untuk diperbarui.');
@@ -89,19 +89,36 @@ class Lokasi extends ResourceController
     // DELETE /api/lokasi/(:id)
     public function delete($id = null)
     {
-        if (!$this->model->find($id)) {
-            return $this->failNotFound('Data lokasi/lokasi tidak ditemukan.');
+        $db = $this->model->db;
+        $locations = $this->model->builder();
+        // Foreign key lama memakai SET NULL. Hapus hanya bila kedua ujung jadwal bebas.
+        foreach (['id_lokasi_asal', 'id_lokasi_tujuan'] as $column) {
+            $locations->whereNotIn('id', $db->table('jadwal')->select($column)->where($column, $id));
         }
-
         try {
-            $this->model->delete($id);
+            $locations->delete(['id' => $id]);
         } catch (DatabaseException $e) {
             return $this->fail('Data tidak bisa dihapus karena masih digunakan pada jadwal.', 409);
+        }
+
+        if ($db->affectedRows() === 0) {
+            return $this->model->find($id)
+                ? $this->fail('Data tidak bisa dihapus karena masih digunakan pada jadwal.', 409)
+                : $this->failNotFound('Data lokasi tidak ditemukan.');
         }
 
         return $this->respondDeleted([
             'status'  => 'success',
             'message' => 'Data lokasi/lokasi berhasil dihapus.',
         ]);
+    }
+
+    private function locationFields(array $input): array
+    {
+        $fields = ['nama_lokasi', 'latitude', 'longitude'];
+        if (isset($input['tipe_lokasi']) && $this->model->db->fieldExists('tipe_lokasi', 'lokasi')) {
+            $fields[] = 'tipe_lokasi';
+        }
+        return array_intersect_key($input, array_flip($fields));
     }
 }

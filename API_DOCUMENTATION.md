@@ -1,6 +1,6 @@
 # Dokumentasi Spesifikasi REST API - Transport Application
 
-Dokumentasi resmi antarmuka pemrograman aplikasi (API) Transport Application berbasis CodeIgniter 4. Dokumentasi ini merinci seluruh endpoint, mekanisme autentikasi API Key, konfigurasi CORS, format payload, skema response sukses & error, serta contoh implementasi klien.
+Dokumentasi resmi antarmuka pemrograman aplikasi (API) Transport Application berbasis CodeIgniter 4. Dokumentasi ini merinci seluruh endpoint, autentikasi API key dan JWT admin, konfigurasi CORS, format payload, skema response sukses & error, serta contoh implementasi klien.
 
 ---
 
@@ -16,53 +16,52 @@ Dokumentasi resmi antarmuka pemrograman aplikasi (API) Transport Application ber
 
 ---
 
-## 2. Autentikasi & Keamanan (API Key & CORS)
+## 2. Autentikasi API
 
-Seluruh endpoint pada rute `/api/*` dilindungi oleh [`ApiKeyFilter`](file:///home/azure/client-server-project/transport-aplication/app/Filters/ApiKeyFilter.php) dan [`Cors`](file:///home/azure/client-server-project/transport-aplication/app/Config/Cors.php).
+| Operasi | Kredensial |
+| --- | --- |
+| Semua GET data dan POST `/api/transport/rekomendasi-wisata` | Header `X-API-KEY` berisi `API_KEY_PUBLIC`. Klien lama juga dapat membaca dengan `API_KEY_SECRET` bila masih dikonfigurasi. |
+| POST `/api/auth/login` | Username dan password akun admin dalam body JSON. |
+| Tambah, ubah, dan hapus moda, lokasi, penyedia, atau jadwal | Header `Authorization: Bearer <access_token>` dengan role `admin`. |
 
-### 2.1. Header Permintaan
-Setiap klien wajib menyertakan header `X-API-KEY`:
-```http
-X-API-KEY: <KUNCI_API_ANDA>
-Accept: application/json
-Content-Type: application/json
+### Konfigurasi server
+
+Atur `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (hasil PHP `password_hash`), dan `JWT_SECRET` pada environment proses API. Gunakan kunci acak khusus untuk HS256, minimal 32 byte. Simpan rahasia di konfigurasi privat server. File `.env` pada checkout ini tercatat di Git.
+
+Contoh PowerShell berikut menyiapkan kredensial di proses terminal lokal. Jalankan server API dari terminal tersebut. Untuk deployment, simpan nilai yang sudah dibuat di pengelola rahasia server agar tetap tersedia setelah restart.
+
+```powershell
+$env:ADMIN_USERNAME = Read-Host 'Username admin'
+$password = Read-Host 'Password admin' -AsSecureString
+$env:ADMIN_PASSWORD_HASH = [Net.NetworkCredential]::new('', $password).Password | php -r 'echo password_hash(rtrim(fgets(STDIN), chr(13).chr(10)), PASSWORD_DEFAULT);'
+$env:JWT_SECRET = php -r 'echo bin2hex(random_bytes(32));'
 ```
 
-### 2.2. Level Hak Akses API Key
+Panel memakai `TRANSPORT_API_URL` untuk login dan perubahan lokasi. Arahkan ke API untuk database yang sama dengan panel. Gunakan HTTPS pada deployment. Untuk pengembangan dengan `php spark serve`, jalankan proses API kedua di port terpisah, misalnya `php spark serve --host 127.0.0.1 --port 8082`, lalu arahkan panel ke `http://127.0.0.1:8082/api`.
 
-| Tipe Key | Variabel `.env` | Hak Akses Method | Penggunaan |
-| :--- | :--- | :--- | :--- |
-| **Public Key** | `API_KEY_PUBLIC` | `GET` saja | Aplikasi Publik, Frontend Web, Aplikasi Mobile pengguna |
-| **Secret Key** | `API_KEY_SECRET` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Dashboard Admin, Internal Server, Integrasi Backend |
+### Login dan masa berlaku
 
-> [!WARNING]
-> Permintaan non-`GET` (`POST`, `PUT`, `PATCH`, `DELETE`) menggunakan **Public Key** akan langsung ditolak dengan status **403 Forbidden**. Gunakan **Secret Key** untuk mutasi data.
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
 
-### 2.3. Respons Terkait Autentikasi
-- **401 Unauthorized (Header Tidak Disertakan)**:
-  ```json
-  {
-    "status": 401,
-    "error": "Unauthorized",
-    "message": "Header X-API-KEY wajib disertakan."
-  }
-  ```
-- **401 Unauthorized (Key Tidak Cocok)**:
-  ```json
-  {
-    "status": 401,
-    "error": "Unauthorized",
-    "message": "API Key tidak valid."
-  }
-  ```
-- **403 Forbidden (Public Key Melakukan Write/Delete)**:
-  ```json
-  {
-    "status": 403,
-    "error": "Forbidden",
-    "message": "API Key publik hanya memiliki akses baca (GET)."
-  }
-  ```
+{"username":"<username admin>","password":"<password admin>"}
+```
+
+Respons sukses (HTTP 200):
+
+```json
+{"access_token":"<JWT>","token_type":"Bearer","expires_in":1800}
+```
+
+Gunakan token selama 30 menit. Login kembali untuk memperoleh token baru. Panel menyimpan token di sesi server. Logout menghapus sesi panel. Token yang telah disalin tetap berlaku hingga waktu kedaluwarsanya.
+
+| Status | Arti |
+| --- | --- |
+| 400 | Body login tidak berisi username dan password dalam format yang diminta. |
+| 401 | Kredensial login salah, API key baca tidak valid, atau JWT untuk operasi tulis hilang, salah, atau kedaluwarsa. |
+| 403 | JWT valid tetapi akun tidak memiliki role admin. |
+| 503 | Konfigurasi akun admin atau kunci penandatanganan pada server belum siap. |
 
 ---
 
@@ -79,26 +78,26 @@ Content-Type: application/json
 ### 3.2. Rute Master Data (RESTful Resource)
 | Resource | Method | Endpoint | Akses Key | Fungsi |
 | :--- | :--- | :--- | :--- | :--- |
-| **Moda** | `GET` | `/api/moda` | Public / Secret | Menampilkan daftar seluruh moda |
-| | `GET` | `/api/moda/(:id)` | Public / Secret | Menampilkan detail 1 moda |
-| | `POST` | `/api/moda` | **Secret Only** | Menambahkan moda baru |
-| | `PUT`/`PATCH`| `/api/moda/(:id)` | **Secret Only** | Mengubah nama moda |
-| | `DELETE`| `/api/moda/(:id)` | **Secret Only** | Menghapus moda |
-| **Lokasi** | `GET` | `/api/lokasi` | Public / Secret | Menampilkan daftar titik lokasi |
-| | `GET` | `/api/lokasi/(:id)` | Public / Secret | Menampilkan detail 1 lokasi |
-| | `POST` | `/api/lokasi` | **Secret Only** | Menambahkan lokasi baru |
-| | `PUT`/`PATCH`| `/api/lokasi/(:id)` | **Secret Only** | Mengubah data lokasi / koordinat |
-| | `DELETE`| `/api/lokasi/(:id)` | **Secret Only** | Menghapus lokasi |
-| **Penyedia** | `GET` | `/api/penyedia` | Public / Secret | Menampilkan penyedia armada + join moda |
-| | `GET` | `/api/penyedia/(:id)` | Public / Secret | Menampilkan detail penyedia |
-| | `POST` | `/api/penyedia` | **Secret Only** | Menambahkan penyedia baru |
-| | `PUT`/`PATCH`| `/api/penyedia/(:id)` | **Secret Only** | Mengubah data penyedia |
-| | `DELETE`| `/api/penyedia/(:id)` | **Secret Only** | Menghapus data penyedia |
-| **Jadwal** | `GET` | `/api/jadwal` | Public / Secret | Menampilkan seluruh jadwal rute |
-| | `GET` | `/api/jadwal/(:id)` | Public / Secret | Menampilkan detail jadwal rute |
-| | `POST` | `/api/jadwal` | **Secret Only** | Menambahkan jadwal rute baru |
-| | `PUT`/`PATCH`| `/api/jadwal/(:id)` | **Secret Only** | Mengubah jam / tarif jadwal |
-| | `DELETE`| `/api/jadwal/(:id)` | **Secret Only** | Menghapus jadwal rute |
+| **Moda** | `GET` | `/api/moda` | API key baca | Menampilkan daftar seluruh moda |
+| | `GET` | `/api/moda/(:id)` | API key baca | Menampilkan detail 1 moda |
+| | `POST` | `/api/moda` | JWT admin | Menambahkan moda baru |
+| | `PUT`/`PATCH`| `/api/moda/(:id)` | JWT admin | Mengubah nama moda |
+| | `DELETE`| `/api/moda/(:id)` | JWT admin | Menghapus moda |
+| **Lokasi** | `GET` | `/api/lokasi` | API key baca | Menampilkan daftar titik lokasi |
+| | `GET` | `/api/lokasi/(:id)` | API key baca | Menampilkan detail 1 lokasi |
+| | `POST` | `/api/lokasi` | JWT admin | Menambahkan lokasi baru |
+| | `PUT`/`PATCH`| `/api/lokasi/(:id)` | JWT admin | Mengubah data lokasi / koordinat |
+| | `DELETE`| `/api/lokasi/(:id)` | JWT admin | Menghapus lokasi |
+| **Penyedia** | `GET` | `/api/penyedia` | API key baca | Menampilkan penyedia armada + join moda |
+| | `GET` | `/api/penyedia/(:id)` | API key baca | Menampilkan detail penyedia |
+| | `POST` | `/api/penyedia` | JWT admin | Menambahkan penyedia baru |
+| | `PUT`/`PATCH`| `/api/penyedia/(:id)` | JWT admin | Mengubah data penyedia |
+| | `DELETE`| `/api/penyedia/(:id)` | JWT admin | Menghapus data penyedia |
+| **Jadwal** | `GET` | `/api/jadwal` | API key baca | Menampilkan seluruh jadwal rute |
+| | `GET` | `/api/jadwal/(:id)` | API key baca | Menampilkan detail jadwal rute |
+| | `POST` | `/api/jadwal` | JWT admin | Menambahkan jadwal rute baru |
+| | `PUT`/`PATCH`| `/api/jadwal/(:id)` | JWT admin | Mengubah jam / tarif jadwal |
+| | `DELETE`| `/api/jadwal/(:id)` | JWT admin | Menghapus jadwal rute |
 
 ---
 
@@ -167,7 +166,7 @@ Menghitung jarak antar dua titik lokasi, mencocokkan jadwal yang tersedia, menya
 ```http
 GET /api/transport/tarif?id_asal=1&id_tujuan=2&jam=09:00 HTTP/1.1
 Host: localhost:8080
-X-API-KEY: public-transport-read-2026
+X-API-KEY: <public-api-key>
 ```
 
 #### Response Sukses (200 OK):
@@ -238,7 +237,7 @@ Dapat dikirim melalui **Query String** (pada `GET`) atau **JSON Body** (pada `PO
 ```http
 POST /api/transport/rekomendasi-wisata HTTP/1.1
 Host: localhost:8080
-X-API-KEY: public-transport-read-2026
+X-API-KEY: <public-api-key>
 Content-Type: application/json
 
 {
@@ -361,7 +360,7 @@ Content-Type: application/json
 ## 5. Spesifikasi Master Data (Resource CRUD)
 
 > [!IMPORTANT]
-> Operasi `POST`, `PUT`, `PATCH`, dan `DELETE` memerlukan `X-API-KEY` dengan nilai **Secret Key**.
+> Operasi `POST`, `PUT`, `PATCH`, dan `DELETE` pada master data memerlukan JWT admin di header `Authorization`.
 
 ### 5.1. Resource: Moda (`/api/moda`)
 Mengelola data moda transportasi (Pesawat, Kereta Api, Bus, Shuttle).
@@ -383,6 +382,7 @@ Mengelola titik lokasi simpul transportasi (Bandara, Terminal, Stasiun).
 ```json
 {
   "nama_lokasi": "Stasiun Tebing Tinggi",
+  "tipe_lokasi": "stasiun",
   "latitude": 3.3276,
   "longitude": 99.1625
 }
@@ -393,7 +393,7 @@ Mengelola titik lokasi simpul transportasi (Bandara, Terminal, Stasiun).
 | `GET` | `/api/lokasi` | Menampilkan seluruh lokasi terurut nama A-Z | 200 OK |
 | `GET` | `/api/lokasi/(:id)` | Detail lokasi berdasarkan ID | 200 OK / 404 |
 | `POST` | `/api/lokasi` | `nama_lokasi` (2-100 char), `latitude` (decimal), `longitude` (decimal) | 201 Created |
-| `PUT` | `/api/lokasi/(:id)` | Memperbarui nama atau koordinat lokasi | 200 OK |
+| `PUT` | `/api/lokasi/(:id)` | Memperbarui nama, tipe, atau koordinat lokasi | 200 OK |
 | `DELETE`| `/api/lokasi/(:id)` | Hapus lokasi (gagal 409 jika terhubung ke jadwal) | 200 OK |
 
 ---
@@ -453,17 +453,17 @@ Mengelola jadwal operasional rute dan tarif per km.
 ```bash
 # 1. Mengambil Lokasi (Public Key)
 curl -X GET "http://localhost:8080/api/transport/lokasi" \
-  -H "X-API-KEY: public-transport-read-2026" \
+  -H "X-API-KEY: <public-api-key>" \
   -H "Accept: application/json"
 
 # 2. Cek Tarif dengan Jam Berangkat (Public Key)
 curl -X GET "http://localhost:8080/api/transport/tarif?id_asal=1&id_tujuan=2&jam=08:30" \
-  -H "X-API-KEY: public-transport-read-2026" \
+  -H "X-API-KEY: <public-api-key>" \
   -H "Accept: application/json"
 
-# 3. Menambahkan Lokasi Baru (Wajib Secret Key)
+# 3. Menambahkan Lokasi Baru (JWT admin)
 curl -X POST "http://localhost:8080/api/lokasi" \
-  -H "X-API-KEY: secret-transport-admin-9f8a7b6c" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"nama_lokasi": "Terminal Amplas Medan", "latitude": 3.5353, "longitude": 98.7058}'
 ```
@@ -472,7 +472,7 @@ curl -X POST "http://localhost:8080/api/lokasi" \
 
 ```javascript
 const BASE_URL = 'http://localhost:8080/api';
-const API_KEY_PUBLIC = 'public-transport-read-2026';
+const API_KEY_PUBLIC = '<public-api-key>';
 
 // Permintaan Rekomendasi Wisata
 async function dapatkanRekomendasiWisata(userCoords, wisataCoords, namaDestinasi) {

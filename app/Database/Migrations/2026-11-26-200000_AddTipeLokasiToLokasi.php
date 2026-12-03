@@ -20,10 +20,12 @@ class AddTipeLokasiToLokasi extends Migration
         // Cek apakah kolom sudah ada
         if (!$this->db->fieldExists('tipe_lokasi', 'lokasi')) {
             $this->forge->addColumn('lokasi', $fields);
+            $this->db->resetDataCache();
 
             // Perbarui data lama berdasarkan nama_lokasi
+            $table = $this->db->protectIdentifiers('lokasi', true);
             $this->db->query("
-                UPDATE lokasi 
+                UPDATE {$table}
                 SET tipe_lokasi = CASE 
                     WHEN LOWER(nama_lokasi) LIKE '%bandara%' THEN 'bandara'
                     WHEN LOWER(nama_lokasi) LIKE '%stasiun%' THEN 'stasiun'

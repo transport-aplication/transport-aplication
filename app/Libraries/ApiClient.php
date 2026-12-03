@@ -9,7 +9,6 @@ class ApiClient
     private string $transportBaseUrl;
     private string $wisataBaseUrl;
     private string $publicKey;
-    private string $secretKey;
 
     public function __construct()
     {
@@ -22,26 +21,30 @@ class ApiClient
             '/'
         );
         $this->publicKey = (string) env('API_KEY_PUBLIC', '');
-        $this->secretKey = (string) env('API_KEY_SECRET', '');
     }
 
-    /**
-     * Request HTTP ke REST API Transportasi internal.
-     * Set $useSecret = true nanti saat dipakai di Dashboard Admin (POST/PUT/DELETE).
-     */
     public function transport(
         string $method,
         string $path,
         array $query = [],
         ?array $jsonBody = null,
-        bool $useSecret = false
+        ?string $bearerToken = null
     ): array {
         $url     = $this->transportBaseUrl . '/' . ltrim($path, '/');
-        $apiKey  = $useSecret ? $this->secretKey : $this->publicKey;
-        $headers = [
-            'Accept'    => 'application/json',
-            'X-API-KEY' => $apiKey,
-        ];
+        $headers = ['Accept' => 'application/json'];
+        $isLogin = $path === '/auth/login';
+        if ($isLogin || $bearerToken !== null) {
+            $scheme = parse_url($url, PHP_URL_SCHEME);
+            $host = parse_url($url, PHP_URL_HOST);
+            if ($scheme !== 'https' && !($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]'], true))) {
+                return ['status' => 503, 'body' => ['message' => 'Koneksi ke API admin memerlukan HTTPS atau alamat loopback lokal.']];
+            }
+        }
+        if ($bearerToken !== null) {
+            $headers['Authorization'] = 'Bearer ' . $bearerToken;
+        } elseif (!$isLogin) {
+            $headers['X-API-KEY'] = $this->publicKey;
+        }
 
         return $this->send(
             strtoupper($method),
@@ -81,7 +84,8 @@ class ApiClient
         $client = \Config\Services::curlrequest([
             'timeout'     => 8,
             'http_errors' => false,
-        ]);
+            'allow_redirects' => false,
+        ], null, null, false);
 
         $options = [
             'headers' => $headers,

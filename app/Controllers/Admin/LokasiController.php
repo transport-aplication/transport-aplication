@@ -4,17 +4,15 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Models\LokasiModel;
-use App\Models\JadwalModel;
+use App\Libraries\ApiClient;
 
 class LokasiController extends BaseController
 {
     protected LokasiModel $lokasiModel;
-    protected JadwalModel $jadwalModel;
 
     public function __construct()
     {
         $this->lokasiModel = new LokasiModel();
-        $this->jadwalModel = new JadwalModel();
     }
 
     public function index()
@@ -97,89 +95,42 @@ class LokasiController extends BaseController
 
     public function simpan()
     {
-        $namaLokasi = trim((string) $this->request->getPost('nama_lokasi'));
-        $tipeLokasi = trim((string) $this->request->getPost('tipe_lokasi'));
-        $latitude   = trim((string) $this->request->getPost('latitude'));
-        $longitude  = trim((string) $this->request->getPost('longitude'));
-
-        if (empty($namaLokasi) || empty($latitude) || empty($longitude)) {
-            return redirect()->back()->withInput()->with('error', 'Nama lokasi, latitude, dan longitude wajib diisi.');
-        }
-
-        if (!is_numeric($latitude) || !is_numeric($longitude)) {
-            return redirect()->back()->withInput()->with('error', 'Format latitude dan longitude harus berupa angka desimal.');
-        }
-
-        $data = [
-            'nama_lokasi' => $namaLokasi,
-            'latitude'    => $latitude,
-            'longitude'   => $longitude,
-        ];
-
-        if ($this->lokasiModel->db->fieldExists('tipe_lokasi', 'lokasi')) {
-            $data['tipe_lokasi'] = !empty($tipeLokasi) ? $tipeLokasi : 'terminal';
-        }
-
-        $insertId = $this->lokasiModel->insert($data);
-        if ($insertId === false) {
-            return redirect()->back()->withInput()->with('error', implode(', ', $this->lokasiModel->errors()));
-        }
-
-        return redirect()->to(base_url('admin/lokasi'))->with('success', "Titik lokasi \"{$namaLokasi}\" berhasil ditambahkan.");
+        return $this->writeLocation('POST', '/lokasi', 'Titik lokasi berhasil ditambahkan.');
     }
 
     public function update($id = null)
     {
-        $id = (int) $id;
-        $existing = $this->lokasiModel->find($id);
-        if (!$existing) {
-            return redirect()->to(base_url('admin/lokasi'))->with('error', 'Data lokasi tidak ditemukan.');
-        }
-
-        $namaLokasi = trim((string) $this->request->getPost('nama_lokasi'));
-        $tipeLokasi = trim((string) $this->request->getPost('tipe_lokasi'));
-        $latitude   = trim((string) $this->request->getPost('latitude'));
-        $longitude  = trim((string) $this->request->getPost('longitude'));
-
-        if (empty($namaLokasi) || empty($latitude) || empty($longitude)) {
-            return redirect()->back()->withInput()->with('error', 'Nama lokasi, latitude, dan longitude wajib diisi.');
-        }
-
-        if (!is_numeric($latitude) || !is_numeric($longitude)) {
-            return redirect()->back()->withInput()->with('error', 'Format latitude dan longitude harus berupa angka desimal.');
-        }
-
-        $data = [
-            'nama_lokasi' => $namaLokasi,
-            'latitude'    => $latitude,
-            'longitude'   => $longitude,
-        ];
-
-        if ($this->lokasiModel->db->fieldExists('tipe_lokasi', 'lokasi')) {
-            $data['tipe_lokasi'] = !empty($tipeLokasi) ? $tipeLokasi : 'terminal';
-        }
-
-        $this->lokasiModel->update($id, $data);
-
-        return redirect()->to(base_url('admin/lokasi'))->with('success', "Data lokasi \"{$namaLokasi}\" berhasil diperbarui.");
+        return $this->writeLocation('PUT', '/lokasi/' . (int) $id, 'Titik lokasi berhasil diperbarui.');
     }
 
     public function hapus($id = null)
     {
-        $id = (int) $id;
-        $existing = $this->lokasiModel->find($id);
-        if (!$existing) {
-            return redirect()->to(base_url('admin/lokasi'))->with('error', 'Data lokasi tidak ditemukan.');
+        return $this->writeLocation('DELETE', '/lokasi/' . (int) $id, 'Titik lokasi berhasil dihapus.');
+    }
+
+    private function writeLocation(string $method, string $path, string $success)
+    {
+        $session = session();
+        $data = null;
+        if ($method !== 'DELETE') {
+            $data = $this->request->getPost(['nama_lokasi', 'tipe_lokasi', 'latitude', 'longitude']);
+            $data['tipe_lokasi'] = trim((string) $data['tipe_lokasi']) ?: 'terminal';
         }
 
-        // Cek relasi ke jadwal
-        $terpakai = $this->jadwalModel->where('asal_id', $id)->orWhere('tujuan_id', $id)->countAllResults();
-        if ($terpakai > 0) {
-            return redirect()->to(base_url('admin/lokasi'))->with('error', "Lokasi \"{$existing['nama_lokasi']}\" sedang digunakan pada {$terpakai} jadwal rute aktif. Hapus atau alihkan jadwal rute terlebih dahulu.");
+        $result = (new ApiClient())->transport($method, $path, [], $data, $session->get('admin_access_token'));
+        if ($result['status'] === 401) {
+            $session->remove(['admin_access_token', 'admin_username']);
+            $session->regenerate(true);
+            return redirect()->to(base_url('admin/login'))->withCookies()->with('error', 'Sesi admin berakhir. Silakan login kembali.');
         }
 
-        $this->lokasiModel->delete($id);
+        $redirect = redirect()->to(base_url('admin/lokasi'))->withCookies();
+        if ($result['status'] >= 200 && $result['status'] < 300) {
+            return $redirect->with('success', $success);
+        }
 
-        return redirect()->to(base_url('admin/lokasi'))->with('success', "Lokasi \"{$existing['nama_lokasi']}\" berhasil dihapus.");
+        $errors = $result['body']['messages'] ?? $result['body']['message'] ?? 'Perubahan lokasi gagal disimpan.';
+        $message = is_array($errors) ? implode(' ', array_filter($errors, 'is_string')) : (string) $errors;
+        return $redirect->withInput()->with('error', $message);
     }
 }

@@ -28,6 +28,14 @@ to your `app` folder. The affected files can be copied or merged from
 Copy `env` to `.env` and tailor for your app, specifically the baseURL
 and any database settings.
 
+### Login API admin
+
+Run `composer install` to install the locked JWT dependency. Configure
+`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, and `JWT_SECRET` in the API server
+environment. The panel uses `TRANSPORT_API_URL` to contact that API.
+See [API authentication and local setup](API_DOCUMENTATION.md#2-autentikasi-api)
+for the login request, token lifetime, and permissions.
+
 ## Important Change with index.php
 
 `index.php` is no longer in the root of the project! It has been moved inside the *public* folder,

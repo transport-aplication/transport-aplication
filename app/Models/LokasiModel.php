@@ -33,6 +33,7 @@ class LokasiModel extends Model
     // Validation
     protected $validationRules = [
         'nama_lokasi' => 'required|min_length[2]|max_length[100]',
+        'tipe_lokasi' => 'permit_empty|string|max_length[30]',
         'latitude'  => 'required|decimal',
         'longitude' => 'required|decimal',
     ];

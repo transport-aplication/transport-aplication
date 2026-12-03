@@ -11,7 +11,7 @@ class AdminAuthFilter implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
         $session = session();
-        if (!$session->get('is_admin_logged_in')) {
+        if (!$session->get('admin_access_token')) {
             return redirect()->to(base_url('admin/login'))->with('error', 'Silakan login terlebih dahulu untuk mengakses panel admin.');
         }
     }
