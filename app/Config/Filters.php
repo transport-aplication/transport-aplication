@@ -35,6 +35,7 @@ class Filters extends BaseFilters
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'apikey' => \App\Filters\ApiKeyFilter::class,
+        'jwt' => \App\Filters\JwtAuthFilter::class,
     ];
 
     /**
