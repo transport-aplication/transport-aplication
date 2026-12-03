@@ -2,13 +2,12 @@
 
 namespace App\Controllers\Api;
 
-use CodeIgniter\RESTful\ResourceController;
 use App\Models\PenyediaModel;
 use App\Models\TransportModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Database\Exceptions\DataException;
 
-class Penyedia extends ResourceController
+class Penyedia extends BaseApiController
 {
     protected $modelName = PenyediaModel::class;
     protected $format    = 'json';

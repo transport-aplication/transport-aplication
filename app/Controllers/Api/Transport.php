@@ -2,12 +2,11 @@
 
 namespace App\Controllers\Api;
 
-use CodeIgniter\RESTful\ResourceController;
 use App\Models\TransportModel;
 use App\Models\LokasiModel;
 use App\Models\JadwalModel;
 
-class Transport extends ResourceController
+class Transport extends BaseApiController
 {
     protected $format = 'json';
 

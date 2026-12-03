@@ -2,9 +2,7 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
-
-class TransportModel extends Model
+class TransportModel extends BaseApiModel
 {
     protected $table            = 'transport';
     protected $primaryKey       = 'id';

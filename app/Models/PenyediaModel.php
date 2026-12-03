@@ -2,9 +2,7 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
-
-class PenyediaModel extends Model
+class PenyediaModel extends BaseApiModel
 {
     protected $table            = 'penyedia';
     protected $primaryKey       = 'id';

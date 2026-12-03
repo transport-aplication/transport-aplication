@@ -2,9 +2,7 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
-
-class LokasiModel extends Model
+class LokasiModel extends BaseApiModel
 {
     protected $table            = 'lokasi';
     protected $primaryKey       = 'id';

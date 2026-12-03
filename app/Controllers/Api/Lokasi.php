@@ -2,12 +2,11 @@
 
 namespace App\Controllers\Api;
 
-use CodeIgniter\RESTful\ResourceController;
 use App\Models\LokasiModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Database\Exceptions\DataException;
 
-class Lokasi extends ResourceController
+class Lokasi extends BaseApiController
 {
     protected $modelName = LokasiModel::class;
     protected $format    = 'json';
@@ -116,7 +115,7 @@ class Lokasi extends ResourceController
 
         $data = $this->filterDataLokasi($data);
 
-        $db = \Config\Database::connect();
+        $db = $this->db;
         $db->transBegin();
 
         try {
@@ -163,7 +162,7 @@ class Lokasi extends ResourceController
 
         $data = $this->filterDataLokasi($data);
 
-        $db = \Config\Database::connect();
+        $db = $this->db;
         $db->transBegin();
 
         try {
