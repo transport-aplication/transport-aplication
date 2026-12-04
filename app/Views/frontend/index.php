@@ -66,7 +66,7 @@
                 <div class="landing-bottom">
                     <h1 class="landing-title">Mau Kemana?</h1>
                     <p class="landing-subtitle">
-                        Jelajahi tempat wisata Sumatera Utara, lihat peta interaktif, dan cek estimasi biaya pesawat, kereta, hingga bus dalam satu aplikasi.
+                        Temukan wisata di Sumut dan cek perkiraan ongkos perjalanannya.
                     </p>
                     <button type="button" id="btn-start" class="btn-primary btn-lg">
                         Mulai &nbsp;→
