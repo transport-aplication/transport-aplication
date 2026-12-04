@@ -190,9 +190,47 @@ class Database extends Config
         ],
     ];
 
+    /**
+     * Koneksi database khusus Admin (user_admin dengan hak CRUD).
+     * Konfigurasi dapat di-override di .env melalui prefix `database.admin.*`.
+     *
+     * @var array<string, mixed>
+     */
+    public array $admin = [
+        'DSN'          => '',
+        'hostname'     => '127.0.0.1',
+        'username'     => '',
+        'password'     => '',
+        'database'     => 'transport_aplication',
+        'DBDriver'     => 'Postgre',
+        'DBPrefix'     => '',
+        'pConnect'     => false,
+        'DBDebug'      => true,
+        'charset'      => 'utf8',
+        'DBCollat'     => '',
+        'swapPre'      => '',
+        'encrypt'      => false,
+        'compress'     => false,
+        'strictOn'     => false,
+        'failover'     => [],
+        'port'         => 5432,
+        'numberNative' => false,
+        'foundRows'    => false,
+        'dateFormat'   => [
+            'date'     => 'Y-m-d',
+            'datetime' => 'Y-m-d H:i:s',
+            'time'     => 'H:i:s',
+        ],
+    ];
+
     public function __construct()
     {
         parent::__construct();
+
+        // Fallback ke konfigurasi default jika database.admin.* belum diset di .env
+        if (empty($this->admin['username'])) {
+            $this->admin = $this->default;
+        }
 
         // Ensure that we always set the database group to 'tests' if
         // we are currently running an automated test suite, so that

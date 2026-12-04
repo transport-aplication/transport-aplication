@@ -1,0 +1,597 @@
+{
+  "info": {
+    "name": "Transport Application API (CI4 + PostgreSQL)",
+    "description": "Postman Collection resmi untuk Transport Application API.\n\nAlur penggunaan:\n1. Jalankan request 'Auth -> Login Admin (Auto-Save JWT)' terlebih dahulu.\n2. Token JWT otomatis tersimpan ke variable `jwt_token` dan langsung dipakai oleh seluruh request POST/PUT/DELETE.\n3. Request GET otomatis memakai header `X-API-KEY: {{api_key}}`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8082",
+      "type": "string"
+    },
+    {
+      "key": "api_key",
+      "value": "public-transport-read-2026",
+      "type": "string"
+    },
+    {
+      "key": "admin_username",
+      "value": "admin",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "admin#123",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Login Admin (Auto-Save JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    if (data.access_token) {",
+                  "        pm.collectionVariables.set('jwt_token', data.access_token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Transport & Rekomendasi",
+      "item": [
+        {
+          "name": "GET Semua Moda Transport",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/transport/transports",
+              "host": ["{{base_url}}"],
+              "path": ["api", "transport", "transports"]
+            }
+          }
+        },
+        {
+          "name": "GET Semua Lokasi",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/transport/lokasi",
+              "host": ["{{base_url}}"],
+              "path": ["api", "transport", "lokasi"]
+            }
+          }
+        },
+        {
+          "name": "GET Cek Tarif Rute",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/transport/tarif?id_asal=1&id_tujuan=2&jam=09:00",
+              "host": ["{{base_url}}"],
+              "path": ["api", "transport", "tarif"],
+              "query": [
+                { "key": "id_asal", "value": "1" },
+                { "key": "id_tujuan", "value": "2" },
+                { "key": "jam", "value": "09:00" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST Rekomendasi Wisata (Roundtrip)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_lat\": -6.2088,\n  \"user_lng\": 106.8456,\n  \"wisata_lat\": 2.6136,\n  \"wisata_lng\": 98.9083,\n  \"nama_wisata\": \"Danau Toba Parapat\",\n  \"trip_type\": \"roundtrip\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transport/rekomendasi-wisata",
+              "host": ["{{base_url}}"],
+              "path": ["api", "transport", "rekomendasi-wisata"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Master Data - Moda",
+      "item": [
+        {
+          "name": "GET List Moda",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/moda",
+              "host": ["{{base_url}}"],
+              "path": ["api", "moda"]
+            }
+          }
+        },
+        {
+          "name": "GET Detail Moda",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/moda/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "moda", "1"]
+            }
+          }
+        },
+        {
+          "name": "POST Tambah Moda",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"Kapal Feri\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/moda",
+              "host": ["{{base_url}}"],
+              "path": ["api", "moda"]
+            }
+          }
+        },
+        {
+          "name": "PUT Update Moda",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"Kapal Cepat\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/moda/4",
+              "host": ["{{base_url}}"],
+              "path": ["api", "moda", "4"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Hapus Moda",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/moda/4",
+              "host": ["{{base_url}}"],
+              "path": ["api", "moda", "4"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Master Data - Lokasi",
+      "item": [
+        {
+          "name": "GET List Lokasi (Filter q & tipe)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lokasi?tipe=bandara",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lokasi"],
+              "query": [
+                { "key": "tipe", "value": "bandara" },
+                { "key": "q", "value": "Kualanamu", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Detail Lokasi",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lokasi/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lokasi", "1"]
+            }
+          }
+        },
+        {
+          "name": "POST Tambah Lokasi",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama_lokasi\": \"Stasiun Tebing Tinggi\",\n  \"tipe_lokasi\": \"stasiun\",\n  \"latitude\": 3.3276,\n  \"longitude\": 99.1625\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/lokasi",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lokasi"]
+            }
+          }
+        },
+        {
+          "name": "PUT Update Lokasi",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama_lokasi\": \"Stasiun Tebing Tinggi Baru\",\n  \"tipe_lokasi\": \"stasiun\",\n  \"latitude\": 3.3276,\n  \"longitude\": 99.1625\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/lokasi/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lokasi", "1"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Hapus Lokasi",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lokasi/999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lokasi", "999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Master Data - Penyedia",
+      "item": [
+        {
+          "name": "GET List Penyedia",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/penyedia",
+              "host": ["{{base_url}}"],
+              "path": ["api", "penyedia"]
+            }
+          }
+        },
+        {
+          "name": "GET Detail Penyedia",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/penyedia/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "penyedia", "1"]
+            }
+          }
+        },
+        {
+          "name": "POST Tambah Penyedia",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_transport\": 3,\n  \"nama_penyedia\": \"Bus Pariwisata Danau Toba\",\n  \"latitude\": 3.5952,\n  \"longitude\": 98.6722\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/penyedia",
+              "host": ["{{base_url}}"],
+              "path": ["api", "penyedia"]
+            }
+          }
+        },
+        {
+          "name": "PUT Update Penyedia",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_transport\": 3,\n  \"nama_penyedia\": \"Bus Pariwisata Danau Toba Express\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/penyedia/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "penyedia", "1"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Hapus Penyedia",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/penyedia/999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "penyedia", "999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Master Data - Jadwal",
+      "item": [
+        {
+          "name": "GET List Jadwal (v_jadwal_detail)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/jadwal",
+              "host": ["{{base_url}}"],
+              "path": ["api", "jadwal"]
+            }
+          }
+        },
+        {
+          "name": "GET Detail Jadwal",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/jadwal/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "jadwal", "1"]
+            }
+          }
+        },
+        {
+          "name": "POST Tambah Jadwal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_penyedia\": 1,\n  \"id_lokasi_asal\": 1,\n  \"id_lokasi_tujuan\": 2,\n  \"start_hours\": \"08:00:00\",\n  \"ended_hours\": \"10:00:00\",\n  \"tarif_per_km\": 1500\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/jadwal",
+              "host": ["{{base_url}}"],
+              "path": ["api", "jadwal"]
+            }
+          }
+        },
+        {
+          "name": "PUT Update Jadwal",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tarif_per_km\": 1750\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/jadwal/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "jadwal", "1"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Hapus Jadwal",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/jadwal/999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "jadwal", "999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Uji Keamanan & Validasi (Demo)",
+      "item": [
+        {
+          "name": "Uji 401 - Tanpa X-API-KEY",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lokasi",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lokasi"]
+            }
+          }
+        },
+        {
+          "name": "Uji 401 - POST Tanpa JWT Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama_lokasi\": \"Test Tanpa Token\",\n  \"tipe_lokasi\": \"halte\",\n  \"latitude\": 3.5,\n  \"longitude\": 98.6\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/lokasi",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lokasi"]
+            }
+          }
+        },
+        {
+          "name": "Uji 400 - Input Tidak Valid (Asal == Tujuan)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/transport/tarif?id_asal=1&id_tujuan=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "transport", "tarif"],
+              "query": [
+                { "key": "id_asal", "value": "1" },
+                { "key": "id_tujuan", "value": "1" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Uji SQL Injection (Diblokir Query Builder)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{api_key}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lokasi?q=' OR '1'='1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lokasi"],
+              "query": [
+                { "key": "q", "value": "' OR '1'='1" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

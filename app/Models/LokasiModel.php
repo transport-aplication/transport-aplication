@@ -2,9 +2,7 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
-
-class LokasiModel extends Model
+class LokasiModel extends BaseApiModel
 {
     protected $table            = 'lokasi';
     protected $primaryKey       = 'id';
@@ -14,6 +12,7 @@ class LokasiModel extends Model
     protected $protectFields    = true;
     protected $allowedFields    = [
         'nama_lokasi',
+        'tipe_lokasi',
         'latitude',
         'longitude',
         'created_at',
@@ -32,6 +31,7 @@ class LokasiModel extends Model
     // Validation
     protected $validationRules = [
         'nama_lokasi' => 'required|min_length[2]|max_length[100]',
+        'tipe_lokasi' => 'permit_empty|string|max_length[30]',
         'latitude'  => 'required|decimal',
         'longitude' => 'required|decimal',
     ];

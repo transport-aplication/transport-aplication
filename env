@@ -14,7 +14,7 @@
 # ENVIRONMENT
 #--------------------------------------------------------------------
 
-# CI_ENVIRONMENT = production
+CI_ENVIRONMENT = Development
 
 #--------------------------------------------------------------------
 # APP
@@ -30,6 +30,7 @@
 # DATABASE
 #--------------------------------------------------------------------
 
+<<<<<<< HEAD
 # database.default.hostname = localhost
 # database.default.database = ci4
 # database.default.username = root
@@ -37,6 +38,15 @@
 # database.default.DBDriver = MySQLi
 # database.default.DBPrefix =
 # database.default.port = 3306
+=======
+database.default.hostname = localhost
+database.default.database = ci4
+database.default.username = postgres
+database.default.password = 1234567890
+database.default.DBDriver = Postgre
+database.default.DBPrefix =
+database.default.port = 5432
+>>>>>>> 95df27058f51e93b64ff2cf69dc93f3ae6d5f3e7
 
 # If you use MySQLi as tests, first update the values of Config\Database::$tests.
 # database.tests.hostname = localhost
@@ -67,3 +77,13 @@
 #--------------------------------------------------------------------
 
 # logger.threshold = 4
+<<<<<<< HEAD
+=======
+
+# API admin (isi lewat environment privat server)
+# ADMIN_USERNAME =
+# ADMIN_PASSWORD_HASH =
+# JWT_SECRET =
+# API_KEY_PUBLIC =
+# TRANSPORT_API_URL = http://127.0.0.1:8082/api
+>>>>>>> 95df27058f51e93b64ff2cf69dc93f3ae6d5f3e7

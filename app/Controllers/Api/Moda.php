@@ -2,12 +2,11 @@
 
 namespace App\Controllers\Api;
 
-use CodeIgniter\RESTful\ResourceController;
 use App\Models\TransportModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Database\Exceptions\DataException;
 
-class Moda extends ResourceController
+class Moda extends BaseApiController
 {
     protected $modelName = TransportModel::class;
     protected $format    = 'json';

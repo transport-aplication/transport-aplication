@@ -57,11 +57,16 @@
             <div class="landing-overlay"></div>
 
             <div class="landing-content">
-                <button type="button" id="btn-open-origin-modal" class="location-pill">
-                    <span class="location-dot"></span>
-                    <span id="landing-origin-label">Medan, Sumatera Utara</span>
-                    <span class="pill-caret">▾</span>
-                </button>
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 480px; margin: 0 auto 1rem;">
+                    <button type="button" id="btn-open-origin-modal" class="location-pill" style="margin-bottom: 0;">
+                        <span class="location-dot"></span>
+                        <span id="landing-origin-label">Medan, Sumatera Utara</span>
+                        <span class="pill-caret">▾</span>
+                    </button>
+                    <a href="<?= base_url('admin') ?>" style="background: rgba(15, 31, 51, 0.8); color: #fff; backdrop-filter: blur(8px); padding: 0.45rem 0.85rem; border-radius: 9999px; font-size: 0.78rem; font-weight: 600; text-decoration: none; border: 1px solid rgba(255,255,255,0.25); display: inline-flex; align-items: center; gap: 0.35rem; transition: background 0.2s;" title="Kelola Titik Transportasi">
+                        ⚙️ Admin
+                    </a>
+                </div>
 
                 <div class="landing-bottom">
                     <h1 class="landing-title">Mau Kemana?</h1>
@@ -146,6 +151,15 @@
                     </div>
                 </div>
 
+                <!-- Grid Destinasi Populer (Gaya Figma) -->
+                <div class="section-block">
+                    <div class="section-head">
+                        <h2 class="section-title">Destinasi Populer</h2>
+                        <span id="popular-kota-label" class="section-hint">Medan</span>
+                    </div>
+                    <div id="popular-grid" class="popular-grid"></div>
+                </div>
+
                 <!-- Kontrol Asal & Tipe Perjalanan -->
                 <div class="section-block">
                     <div class="section-head">
@@ -188,34 +202,21 @@
                     </div>
                 </div>
 
-                <!-- Grid Destinasi Populer (Gaya Figma) -->
-                <div class="section-block">
+                <!-- Kalkulator Tarif Antar Simpul (Endpoint /api/transport/tarif) -->
+                <!-- <div class="section-block">
                     <div class="section-head">
-                        <h2 class="section-title">Destinasi Populer</h2>
-                        <span id="popular-kota-label" class="section-hint">Medan</span>
-                    </div>
-                    <div id="popular-grid" class="popular-grid"><div class="empty-box">Memuat destinasi…</div></div>
-                </div>
-
-                <!-- Kalkulator Tarif Antar Lokasi (Endpoint /api/transport/tarif) -->
-                <div class="section-block">
-                    <div class="section-head">
-                        <h2 class="section-title">Cek Tarif Antar Lokasi</h2>
+                        <h2 class="section-title">Cek Tarif Antar Simpul</h2>
                     </div>
 
                     <form id="tarif-form" class="control-card">
                         <div class="tarif-grid">
                             <div class="control-row">
-                                <label for="tarif-asal" class="control-label">Lokasi Asal</label>
-                                <select id="tarif-asal" class="form-select" required>
-                                    <option value="">Pilih lokasi asal</option>
-                                </select>
+                                <label for="tarif-asal" class="control-label">Simpul Asal</label>
+                                <select id="tarif-asal" class="form-select" required></select>
                             </div>
                             <div class="control-row">
-                                <label for="tarif-tujuan" class="control-label">Lokasi Tujuan</label>
-                                <select id="tarif-tujuan" class="form-select" required>
-                                    <option value="">Pilih lokasi tujuan</option>
-                                </select>
+                                <label for="tarif-tujuan" class="control-label">Simpul Tujuan</label>
+                                <select id="tarif-tujuan" class="form-select" required></select>
                             </div>
                             <div class="control-row">
                                 <label for="tarif-jam" class="control-label">Jam Berangkat (Opsional)</label>
@@ -228,10 +229,10 @@
                     </form>
 
                     <div id="tarif-results" class="segments-stack"></div>
-                </div>
+                </div> -->
 
                 <p class="disclaimer-text">
-                    * Tarif adalah perkiraan. Data wisata dari JejakSumut.
+                    * Estimasi tarif dihitung otomatis dari jarak &amp; jadwal armada pada API Transportasi, sedangkan data destinasi bersumber dari API JejakSumut.
                 </p>
             </div>
         </section>

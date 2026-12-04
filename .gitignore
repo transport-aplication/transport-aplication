@@ -41,7 +41,11 @@ $RECYCLE.BIN/
 #-------------------------
 # These should never be under version control,
 # as it poses a security risk.
+<<<<<<< HEAD
 # .env
+=======
+.env
+>>>>>>> 95df27058f51e93b64ff2cf69dc93f3ae6d5f3e7
 .vagrant
 Vagrantfile
 

@@ -2,12 +2,11 @@
 
 namespace App\Controllers\Api;
 
-use CodeIgniter\RESTful\ResourceController;
 use App\Models\TransportModel;
 use App\Models\LokasiModel;
 use App\Models\JadwalModel;
 
-class Transport extends ResourceController
+class Transport extends BaseApiController
 {
     protected $format = 'json';
 
@@ -304,20 +303,7 @@ class Transport extends ResourceController
                 $bandaraTujuanSumut['latitude'], $bandaraTujuanSumut['longitude']
             );
 
-            $pilihanPesawat = [];
-            foreach ($jadwalPesawat as $jp) {
-                $tarifKm = (float)$jp['tarif_per_km'];
-                $estimasi = round($jarakPenerbangan * $tarifKm, -2);
-                $pilihanPesawat[] = [
-                    'id_jadwal'             => (int)$jp['id'],
-                    'penyedia'              => $jp['nama_penyedia'],
-                    'jenis_transport'       => $jp['jenis_transport'],
-                    'jam_berlaku'           => substr($jp['start_hours'], 0, 5) . ' - ' . substr($jp['ended_hours'], 0, 5),
-                    'estimasi_tarif'        => (int)$estimasi,
-                    'estimasi_tarif_format' => 'Rp ' . number_format($estimasi, 0, ',', '.'),
-                ];
-            }
-            usort($pilihanPesawat, fn($a, $b) => $a['estimasi_tarif'] <=> $b['estimasi_tarif']);
+            $pilihanPesawat = $this->opsiDariJadwal($jadwalPesawat, $jarakPenerbangan);
             $tarifPesawatMin = !empty($pilihanPesawat) ? $pilihanPesawat[0]['estimasi_tarif'] : 0;
             $totalTarifPergiMin += $tarifPesawatMin;
 
@@ -354,19 +340,8 @@ class Transport extends ResourceController
                 $jadwalDarat = $jadwalModel->cariJadwal($bandaraTujuanSumut['id'], $titikWisataTerdekat['id']);
                 $pilihanDarat = [];
 
-                if (!empty($jadwalDarat)) {
-                    foreach ($jadwalDarat as $jd) {
-                        $tarifKm = (float)$jd['tarif_per_km'];
-                        $estimasi = round($jarakDarat * $tarifKm, -2);
-                        $pilihanDarat[] = [
-                            'id_jadwal'             => (int)$jd['id'],
-                            'penyedia'              => $jd['nama_penyedia'],
-                            'jenis_transport'       => $jd['jenis_transport'],
-                            'jam_berlaku'           => substr($jd['start_hours'], 0, 5) . ' - ' . substr($jd['ended_hours'], 0, 5),
-                            'estimasi_tarif'        => (int)$estimasi,
-                            'estimasi_tarif_format' => 'Rp ' . number_format($estimasi, 0, ',', '.'),
-                        ];
-                    }
+                if ($jadwalDarat !== []) {
+                    $pilihanDarat = $this->opsiDariJadwal($jadwalDarat, $jarakDarat);
                 } else {
                     // Estimasi standar moda Bus / Shuttle terdekat (tarif rata-rata bus Sumut Rp 450/km)
                     $estimasiBus = round($jarakDarat * 450.00, -2);
@@ -380,7 +355,6 @@ class Transport extends ResourceController
                     ];
                 }
 
-                usort($pilihanDarat, fn($a, $b) => $a['estimasi_tarif'] <=> $b['estimasi_tarif']);
                 $tarifDaratMin = !empty($pilihanDarat) ? $pilihanDarat[0]['estimasi_tarif'] : 0;
                 $totalTarifPergiMin += $tarifDaratMin;
 
@@ -430,19 +404,8 @@ class Transport extends ResourceController
             $jadwalDarat = $jadwalModel->cariJadwal($titikAsalUser['id'], $titikWisataTerdekat['id']);
             $pilihanDarat = [];
 
-            if (!empty($jadwalDarat)) {
-                foreach ($jadwalDarat as $jd) {
-                    $tarifKm = (float)$jd['tarif_per_km'];
-                    $estimasi = round($jarakDarat * $tarifKm, -2);
-                    $pilihanDarat[] = [
-                        'id_jadwal'             => (int)$jd['id'],
-                        'penyedia'              => $jd['nama_penyedia'],
-                        'jenis_transport'       => $jd['jenis_transport'],
-                        'jam_berlaku'           => substr($jd['start_hours'], 0, 5) . ' - ' . substr($jd['ended_hours'], 0, 5),
-                        'estimasi_tarif'        => (int)$estimasi,
-                        'estimasi_tarif_format' => 'Rp ' . number_format($estimasi, 0, ',', '.'),
-                    ];
-                }
+            if ($jadwalDarat !== []) {
+                $pilihanDarat = $this->opsiDariJadwal($jadwalDarat, $jarakDarat);
             } else {
                 $estimasiStandar = round($jarakDarat * 400.00, -2);
                 $pilihanDarat[] = [
@@ -455,7 +418,6 @@ class Transport extends ResourceController
                 ];
             }
 
-            usort($pilihanDarat, fn($a, $b) => $a['estimasi_tarif'] <=> $b['estimasi_tarif']);
             $tarifDaratMin = !empty($pilihanDarat) ? $pilihanDarat[0]['estimasi_tarif'] : 0;
             $totalTarifPergiMin += $tarifDaratMin;
 
@@ -485,10 +447,7 @@ class Transport extends ResourceController
         }
 
         // 4. Kalkulasi Pulang-Pergi (Round-Trip) vs Sekali Jalan (One-Way)
-        $totalEstimasiKeseluruhan = ($tripType === 'roundtrip')
-            ? ($totalTarifPergiMin * 2)
-            : $totalTarifPergiMin;
-
+        $totalTarifPulang = 0;
         $rincianPulang = null;
         if ($tripType === 'roundtrip') {
             // Struktur perjalanan pulang (arah sebaliknya)
@@ -496,6 +455,14 @@ class Transport extends ResourceController
             $reversedSegmen = array_reverse($perjalananPergi);
             $segmenIdx = 1;
             foreach ($reversedSegmen as $s) {
+                $jadwalBalik = $jadwalModel->cariJadwal($s['titik_tiba']['id'], $s['titik_berangkat']['id']);
+                $opsiBalik = $this->opsiDariJadwal($jadwalBalik, $s['jarak_km']);
+                // Estimasi darat berbasis jarak tetap tersedia bila kedua arah tanpa jadwal.
+                if (!$opsiBalik && !empty($s['opsi_armada']) && $s['opsi_armada'][0]['id_jadwal'] === null) {
+                    $opsiBalik = $s['opsi_armada'];
+                }
+                $tarifBalik = $opsiBalik[0]['estimasi_tarif'] ?? 0;
+                $totalTarifPulang += $tarifBalik;
                 $rincianPulang[] = [
                     'segmen'              => $segmenIdx++,
                     'jenis_segmen'        => $s['jenis_segmen'],
@@ -503,12 +470,14 @@ class Transport extends ResourceController
                     'titik_berangkat'     => $s['titik_tiba'],
                     'titik_tiba'          => $s['titik_berangkat'],
                     'jarak_km'            => $s['jarak_km'],
-                    'tarif_termurah'      => $s['tarif_termurah'],
-                    'tarif_termurah_format' => $s['tarif_termurah_format'],
-                    'opsi_armada'         => $s['opsi_armada'],
+                    'tarif_termurah'      => $tarifBalik,
+                    'tarif_termurah_format' => 'Rp ' . number_format($tarifBalik, 0, ',', '.'),
+                    'opsi_armada'         => $opsiBalik,
                 ];
             }
         }
+
+        $totalEstimasiKeseluruhan = $totalTarifPergiMin + $totalTarifPulang;
 
         return $this->respond([
             'status' => 'success',
@@ -531,8 +500,8 @@ class Transport extends ResourceController
                 'ringkasan_biaya' => [
                     'biaya_pergi'           => $totalTarifPergiMin,
                     'biaya_pergi_format'    => 'Rp ' . number_format($totalTarifPergiMin, 0, ',', '.'),
-                    'biaya_pulang'          => ($tripType === 'roundtrip') ? $totalTarifPergiMin : 0,
-                    'biaya_pulang_format'   => ($tripType === 'roundtrip') ? ('Rp ' . number_format($totalTarifPergiMin, 0, ',', '.')) : 'Rp 0',
+                    'biaya_pulang'          => $totalTarifPulang,
+                    'biaya_pulang_format'   => 'Rp ' . number_format($totalTarifPulang, 0, ',', '.'),
                     'total_biaya_estimasi'  => $totalEstimasiKeseluruhan,
                     'total_biaya_format'    => 'Rp ' . number_format($totalEstimasiKeseluruhan, 0, ',', '.'),
                     'keterangan'            => 'Estimasi menggunakan opsi armada termurah untuk setiap segmen rute.',
@@ -543,6 +512,24 @@ class Transport extends ResourceController
                 ],
             ],
         ]);
+    }
+
+    private function opsiDariJadwal(array $jadwal, float $jarakKm): array
+    {
+        $opsi = [];
+        foreach ($jadwal as $j) {
+            $tarif = (int) round($jarakKm * (float) $j['tarif_per_km'], -2);
+            $opsi[] = [
+                'id_jadwal' => (int) $j['id'],
+                'penyedia' => $j['nama_penyedia'],
+                'jenis_transport' => $j['jenis_transport'],
+                'jam_berlaku' => substr($j['start_hours'], 0, 5) . ' - ' . substr($j['ended_hours'], 0, 5),
+                'estimasi_tarif' => $tarif,
+                'estimasi_tarif_format' => 'Rp ' . number_format($tarif, 0, ',', '.'),
+            ];
+        }
+        usort($opsi, fn($a, $b) => $a['estimasi_tarif'] <=> $b['estimasi_tarif']);
+        return $opsi;
     }
 
     /**

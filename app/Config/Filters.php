@@ -34,8 +34,10 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
-        'apikey' => \App\Filters\ApiKeyFilter::class,
-        'jwt' => \App\Filters\JwtAuthFilter::class,
+        'apikey'        => \App\Filters\ApiKeyFilter::class,
+        'adminjwt'      => \App\Filters\AdminJwtFilter::class,
+        'adminauth'     => \App\Filters\AdminAuthFilter::class,
+        'apidb'         => \App\Filters\ApiDbFilter::class,
     ];
 
     /**
@@ -59,7 +61,6 @@ class Filters extends BaseFilters
         'after' => [
             'pagecache',   // Web Page Caching
             'performance', // Performance Metrics
-            'toolbar',     // Debug Toolbar
         ],
     ];
 
@@ -80,6 +81,8 @@ class Filters extends BaseFilters
             // 'invalidchars',
         ],
         'after' => [
+            // Toolbar mencatat header, form, dan sesi. Abaikan permintaan dengan kredensial admin.
+            'toolbar' => ['except' => ['api/*', 'admin', 'admin/*']],
             // 'honeypot',
             // 'secureheaders',
         ],
@@ -110,7 +113,12 @@ class Filters extends BaseFilters
      * @var array<string, array<string, list<string>>>
      */
     public array $filters = [
+        'csrf' => ['before' => ['admin/*']],
         'cors' => [
+            'before' => ['api/*'],
+            'after'  => ['api/*'],
+        ],
+        'apidb' => [
             'before' => ['api/*'],
             'after'  => ['api/*'],
         ],

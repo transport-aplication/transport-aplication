@@ -28,20 +28,43 @@ $routes->group('app-api', static function ($routes) {
     $routes->get('transport/rekomendasi-wisata', 'FrontendApi::rekomendasiWisata');
 });
 
-$routes->group('api', [
-    'namespace' => 'App\Controllers\Api',
-    'filter'    => 'apikey',], 
-    function($routes) {
+$routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($routes) {
+    $routes->post('auth/login', 'Auth::login');
 
-    $routes->group('transport', function($routes){
+    $routes->group('transport', ['filter' => 'apikey'], static function ($routes) {
         $routes->get('transports', 'Transport::index');
         $routes->get('lokasi', 'Transport::lokasi');
         $routes->get('tarif', 'Transport::tarif');
         $routes->match(['get', 'post'], 'rekomendasi-wisata', 'Transport::rekomendasiWisata');
     });
 
-    $routes->resource('moda', ['controller' => 'Moda']);
-    $routes->resource('lokasi', ['controller' => 'Lokasi']);
-    $routes->resource('penyedia', ['controller' => 'Penyedia']);
-    $routes->resource('jadwal', ['controller' => 'Jadwal']);
+    foreach (['moda', 'lokasi', 'penyedia', 'jadwal'] as $resource) {
+        $routes->resource($resource, ['only' => ['index', 'new', 'edit', 'show'], 'filter' => 'apikey']);
+        $routes->resource($resource, ['only' => ['create', 'update', 'delete'], 'filter' => 'adminjwt']);
+    }
+});
+
+// ==================== PANEL ADMIN ====================
+$routes->group('admin', static function ($routes) {
+    $routes->get('/', static function () {
+        return redirect()->to(base_url('admin/lokasi'));
+    });
+
+    $routes->get('login', 'Admin\AuthController::login');
+    $routes->post('login', 'Admin\AuthController::loginProcess');
+    $routes->get('logout', 'Admin\AuthController::logout');
+
+    $routes->group('lokasi', ['filter' => 'adminauth'], static function ($routes) {
+        $routes->get('/', 'Admin\LokasiController::index');
+        $routes->post('simpan', 'Admin\LokasiController::simpan');
+        $routes->post('update/(:num)', 'Admin\LokasiController::update/$1');
+        $routes->post('hapus/(:num)', 'Admin\LokasiController::hapus/$1');
+    });
+
+    $routes->group('transport', ['filter' => 'adminauth'], static function ($routes) {
+        $routes->get('/', 'Admin\TransportController::index');
+        $routes->post('simpan', 'Admin\TransportController::simpan');
+        $routes->post('update/(:num)', 'Admin\TransportController::update/$1');
+        $routes->post('hapus/(:num)', 'Admin\TransportController::hapus/$1');
+    });
 });
