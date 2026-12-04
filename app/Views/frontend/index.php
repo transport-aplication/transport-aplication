@@ -45,6 +45,83 @@
         .landing-overlay { background: linear-gradient(180deg, rgba(15, 31, 51, 0.80) 0%, rgba(15, 31, 51, 0.62) 38%, rgba(15, 31, 51, 0.20) 65%, rgba(15, 31, 51, 0.85) 100%); }
 
         .popular-grid > .empty-box { grid-column: 1 / -1; width: 100%; flex: 1; }
+        
+/* ===== PERUBAHAN DESAIN LANDING PAGE ===== */
+
+/* Mengubah warna background peta */
+.screen-landing .landing-overlay {
+    background: linear-gradient(
+        180deg,
+        rgba(8, 55, 43, 0.72) 0%,
+        rgba(10, 75, 57, 0.48) 50%,
+        rgba(8, 45, 38, 0.78) 100%
+    ) !important;
+}
+
+/* Menggeser judul ke bawah */
+.screen-landing .landing-title {
+    position: relative;
+    top: 65px;
+    font-size: clamp(48px, 7vw, 72px);
+    font-weight: 800;
+    color: #fff8e9;
+    letter-spacing: -1.5px;
+    text-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+
+/* Menggeser deskripsi ke bawah */
+.screen-landing .landing-subtitle {
+    position: relative;
+    top: 65px;
+    color: #fff3d6;
+    font-size: 20px;
+    line-height: 1.7;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+/* Mengubah tombol Mulai menjadi orange keemasan */
+.screen-landing #btn-start {
+    background: linear-gradient(135deg, #f5a623, #d97706) !important;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 18px;
+    font-weight: 800;
+    box-shadow: 0 8px 25px rgba(217,119,6,0.35);
+    transition: all 0.3s ease;
+}
+
+.screen-landing #btn-start:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(217,119,6,0.45);
+}
+
+/* Mengubah tombol lokasi */
+.screen-landing .location-pill {
+    background: #fffaf0;
+    color: #174c3c;
+    border: 1px solid #e7c98b;
+}
+
+/* Mengubah tombol Admin */
+.screen-landing .landing-content > div:first-child a {
+    background: #174c3c !important;
+    color: #fffaf0 !important;
+    border: 1px solid rgba(255,255,255,0.4) !important;
+}
+
+/* Tampilan HP */
+@media (max-width: 600px) {
+    .screen-landing .landing-title {
+        top: 35px;
+        font-size: 43px;
+    }
+
+    .screen-landing .landing-subtitle {
+        top: 35px;
+        font-size: 16px;
+    }
+}
+
     </style>
 </head>
 <body>
