@@ -24,6 +24,28 @@
         crossorigin=""
     >
     <link rel="stylesheet" href="<?= base_url('css/app.css') ?>">
+
+    <style>
+        /* ==================== PENYEGARAN TAMPILAN (ringan) ==================== */
+        /* Hapus blok ini untuk kembali ke tampilan lama */
+        .btn-primary { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); border-radius: 14px; box-shadow: 0 6px 16px rgba(10, 143, 133, 0.28); }
+        .location-pill { border: 1px solid var(--border); }
+        .landing-title { font-size: 46px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
+        .chip.is-active { box-shadow: 0 4px 10px rgba(10, 143, 133, 0.3); }
+        .control-card, .summary-card, .selected-banner, .popular-card, .preview-card, .modal-card { border-radius: 18px; }
+        .popular-card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+        .popular-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+        .section-title { border-left: 4px solid var(--orange); padding-left: 10px; }
+        @media (prefers-reduced-motion: reduce) { .popular-card { transition: none; } .popular-card:hover { transform: none; } }
+
+        /* Judul dan deskripsi di bagian atas, tombol Mulai tetap di bawah */
+        .landing-bottom { flex: 1; margin-top: 28px; }
+        .landing-bottom #btn-start { margin-top: auto; }
+        /* Bagian atas digelapkan agar teks putih terbaca */
+        .landing-overlay { background: linear-gradient(180deg, rgba(15, 31, 51, 0.80) 0%, rgba(15, 31, 51, 0.62) 38%, rgba(15, 31, 51, 0.20) 65%, rgba(15, 31, 51, 0.85) 100%); }
+
+        .popular-grid > .empty-box { grid-column: 1 / -1; width: 100%; flex: 1; }
+    </style>
 </head>
 <body>
     <div id="app" class="app-shell">
@@ -49,7 +71,7 @@
                 <div class="landing-bottom">
                     <h1 class="landing-title">Mau Kemana?</h1>
                     <p class="landing-subtitle">
-                        Jelajahi tempat wisata Sumatera Utara, lihat peta interaktif, dan cek estimasi biaya pesawat, kereta, hingga bus dalam satu aplikasi.
+                        Temukan wisata di Sumut dan cek perkiraan ongkos perjalanannya.
                     </p>
                     <button type="button" id="btn-start" class="btn-primary btn-lg">
                         Mulai &nbsp;→
